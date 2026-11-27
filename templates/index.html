@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-Time Fraud Detection with XAI</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 30px; color: #222; }
+        .container { 
+            max-width: 850px; margin: auto; background: #fff; padding: 25px 30px; border-radius: 10px; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        h1 { 
+            margin-top: 0; font-size: 24px; color: #1a237e; }
+        .presets { 
+            margin-bottom: 20px; display: flex; gap: 10px; }
+        .btn-preset { 
+            padding: 8px 14px; border: 1px solid #ccc; border-radius: 6px; cursor: pointer; background: #eef2ff; font-weight: bold; }
+        .btn-preset.danger { 
+            background: #ffebee; border-color: #ef9a9a; color: #b71c1c; }
+        .grid { 
+            display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        label { 
+            display: block; font-size: 13px; font-weight: bold; margin-bottom: 5px; }
+        input, select { 
+            width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        .btn-submit { 
+            margin-top: 20px; width: 100%; padding: 12px; background: #1a237e; color: white; border: none; border-radius: 6px; 
+            font-size: 16px; cursor: pointer; }
+        .btn-submit:hover { 
+            background: #283593; }
+        .result-box { 
+            margin-top: 25px; padding: 20px; border-radius: 8px; border-left: 6px solid; }
+        .fraud { 
+            background: #ffebee; border-color: #d32f2f; }
+        .safe { 
+            background: #e8f5e9; border-color: #388e3c; }
+        .medium { 
+            background: #fff8e1; border-color: #f57c00; }
+        ul { 
+            margin: 10px 0 0; padding-left: 20px; }
+        li { 
+            margin-bottom: 6px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Real-Time Fraud Detection & SHAP Explainer</h1>
+    <p>Test a transaction below or load a sample scenario to inspect model probability and top SHAP risk drivers.</p>
+
+    <div class="presets">
+        <button type="button" class="btn-preset" onclick="fillSafe()">Load Normal Transaction</button>
+        <button type="button" class="btn-preset danger" onclick="fillFraud()">Load Suspicious Transaction</button>
+    </div>
+
+    <form method="POST" action="/">
+        <div class="grid">
+            <div>
+                <label>Transaction Amount (USD)</label>
+                <input type="number" step="0.01" id="amount_usd" name="amount_usd" value="{{ form_data.amount_usd }}" required>
+            </div>
+            <div>
+                <label>Account Balance (USD)</label>
+                <input type="number" step="0.01" id="account_balance_usd" name="account_balance_usd" value="{{ form_data.account_balance_usd }}" required>
+            </div>
+            <div>
+                <label>CVV Retry Count</label>
+                <input type="number" id="cvv_retry_count" name="cvv_retry_count" value="{{ form_data.cvv_retry_count }}" required>
+            </div>
+            <div>
+                <label>Merchant Risk Score (0.0 - 1.0)</label>
+                <input type="number" step="0.01" min="0" max="1" id="merchant_risk_score" name="merchant_risk_score" value="{{ form_data.merchant_risk_score }}" required>
+            </div>
+            <div>
+                <label>Transactions in Last 24h</label>
+                <input type="number" id="txn_count_last_24h" name="txn_count_last_24h" value="{{ form_data.txn_count_last_24h }}" required>
+            </div>
+            <div>
+                <label>Hours Since Last Transaction</label>
+                <input type="number" step="0.1" id="hours_since_last_txn" name="hours_since_last_txn" value="{{ form_data.hours_since_last_txn }}" required>
+            </div>
+            <div>
+                <label>Velocity Score</label>
+                <input type="number" step="0.01" id="velocity_score" name="velocity_score" value="{{ form_data.velocity_score }}" required>
+            </div>
+            <div>
+                <label>Used VPN?</label>
+                <select id="used_vpn" name="used_vpn">
+                    <option value="0" {% if form_data.used_vpn == 0 %}selected{% endif %}>No (0)</option>
+                    <option value="1" {% if form_data.used_vpn == 1 %}selected{% endif %}>Yes (1)</option>
+                </select>
+            </div>
+            <div>
+                <label>IP Country Mismatch?</label>
+                <select id="ip_country_mismatch" name="ip_country_mismatch">
+                    <option value="0" {% if form_data.ip_country_mismatch == 0 %}selected{% endif %}>No (0)</option>
+                    <option value="1" {% if form_data.ip_country_mismatch == 1 %}selected{% endif %}>Yes (1)</option>
+                </select>
+            </div>
+            <div>
+                <label>Foreign Transaction?</label>
+                <select id="is_foreign_transaction" name="is_foreign_transaction">
+                    <option value="0" {% if form_data.is_foreign_transaction == 0 %}selected{% endif %}>No (0)</option>
+                    <option value="1" {% if form_data.is_foreign_transaction == 1 %}selected{% endif %}>Yes (1)</option>
+                </select>
+            </div>
+        </div>
+        <button type="submit" class="btn-submit">Analyze Transaction</button>
+    </form>
+
+    {% if result %}
+    <div class="result-box {{ result.risk_class }}">
+        <h2>{{ result.risk_level }}</h2>
+        <p><strong>Fraud Probability:</strong> {{ result.probability }}% (Decision Threshold: {{ result.threshold }}%)</p>
+        <h3>Top 3 SHAP Decision Drivers:</h3>
+        <ul>
+            {% for item in result.top_reasons %}
+            <li><strong>{{ item.feature }}</strong>: {{ item.impact }} ({{ item.direction }})</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+
+function fillForm(preset) {
+    for (const [id, val] of Object.entries(preset)) {
+        document.getElementById(id).value = val;
+    }
+}
+
+function fillSafe() {
+    fillForm({
+        amount_usd : 65.00,               
+        account_balance_usd : 4200.00, 
+        cvv_retry_count : 0,           
+        merchant_risk_score : 0.15,    
+        txn_count_last_24h : 1,        
+        hours_since_last_txn : 48.0,   
+        velocity_score : 0.12,         
+        used_vpn : 0,                  
+        ip_country_mismatch : 0,       
+        is_foreign_transaction : 0,
+    });
+}
+function fillFraud(){
+    fillForm({
+        amount_usd : 1850.00,               
+        account_balance_usd : 1900.00, 
+        cvv_retry_count : 3,           
+        merchant_risk_score : 0.88,    
+        txn_count_last_24h : 9,        
+        hours_since_last_txn : 0.2,   
+        velocity_score : 0.91,         
+        used_vpn : 1,                  
+        ip_country_mismatch : 1,       
+        is_foreign_transaction : 1,
+    });
+}
+
+</script>
+</body>
+</html>
