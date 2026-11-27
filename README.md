@@ -80,7 +80,7 @@ Actual fraud      |      36     |     32    |
 At the selected threshold, the model identified 32 of the 68 fraud cases in the test set and flagged 30 legitimate transactions as fraudulent. This illustrates the trade-off between catching more fraud and reducing false alarms.
 
 ## Project Structure
-
+```
 fraud-detection-xai/
 ├── data/
 │   └── creditcard.csv
@@ -91,7 +91,7 @@ fraud-detection-xai/
 ├── fraud_artifact.joblib
 ├── main.py
 └── README.md
-
+```
 ## Saved Model Artifact
 
 The project saves a trained artifact containing the fitted preprocessing and classification pipeline, feature information, and the selected threshold. It can be loaded for predictions without retraining, provided the input data contains the expected features and compatible dependencies are installed.
