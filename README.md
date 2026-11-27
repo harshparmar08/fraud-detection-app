@@ -52,10 +52,11 @@ Three baseline models were compared:
 
 The selected configuration was:
 
-| Hyperparameter        | Selected value |
-| `classifier__C`       | `0.1`          |
-| `classifier__l1_ratio`| `1.0`          |
-| `classifier__solver`  | `liblinear`    |
+| Hyperparameter | Selected value |
+| :--- | :--- |
+| `classifier__C` | `0.1` |
+| `classifier__l1_ratio` | `1.0` |
+| `classifier__solver` | `liblinear` |
 
 The selected `l1_ratio` corresponds to L1 regularization. The classification threshold was selected separately using out-of-fold training predictions.
 
