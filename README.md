@@ -61,21 +61,21 @@ The selected `l1_ratio` corresponds to L1 regularization. The classification thr
 
 ## Evaluation Results
 
-   Metric               Result 
-
-Best 5-fold CV PR-AUC   0.4208 
-Test PR-AUC             0.4868 
-Selected threshold      0.2111 
-Fraud precision         0.52 
-Fraud recall            0.47 
-Fraud F1-score          0.49 
+| Metric | Result |
+| :--- | :--- |
+| Best 5-fold CV PR-AUC | 0.4208 |
+| Test PR-AUC | 0.4868 |
+| Selected threshold | 0.2111 |
+| Fraud precision | 0.52 |
+| Fraud recall | 0.47 |
+| Fraud F1-score | 0.49 |
 
 **Test-set confusion matrix**
 
-           Predicted legitimate | Predicted fraud 
-
-Actual legitimate |     3902    |     30    |
-Actual fraud      |      36     |     32    |
+| | Predicted legitimate | Predicted fraud |
+| :--- | :---: | :---: |
+| **Actual legitimate** | 3902 | 30 |
+| **Actual fraud** | 36 | 32 |
 
 At the selected threshold, the model identified 32 of the 68 fraud cases in the test set and flagged 30 legitimate transactions as fraudulent. This illustrates the trade-off between catching more fraud and reducing false alarms.
 
